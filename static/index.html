@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>뉴스 요약 챗봇</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0f0f12;
+      --surface: #1a1a1f;
+      --border: #2a2a32;
+      --text: #e8e8ed;
+      --text-muted: #8b8b96;
+      --accent: #6366f1;
+      --accent-hover: #818cf8;
+      --link: #93c5fd;
+      --error: #f87171;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'Noto Sans KR', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    .wrap {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 2rem 1rem 3rem;
+    }
+    header {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+    h1 {
+      font-size: 1.75rem;
+      font-weight: 700;
+      margin: 0 0 0.25rem;
+      letter-spacing: -0.02em;
+    }
+    .sub {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+    .badge {
+      display: inline-block;
+      margin-top: 0.5rem;
+      padding: 0.25rem 0.6rem;
+      background: rgba(99, 102, 241, 0.2);
+      color: var(--accent);
+      font-size: 0.75rem;
+      border-radius: 999px;
+    }
+    .badge.hide { display: none; }
+    .search-box {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 2rem;
+    }
+    .search-box input {
+      flex: 1;
+      padding: 0.85rem 1rem;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+      color: var(--text);
+      font-size: 1rem;
+      font-family: inherit;
+    }
+    .search-box input::placeholder { color: var(--text-muted); }
+    .search-box input:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+    }
+    .search-box button {
+      padding: 0.85rem 1.25rem;
+      border: none;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 500;
+      font-family: inherit;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .search-box button:hover { background: var(--accent-hover); }
+    .search-box button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+    .hint {
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      margin-top: -1.25rem;
+      margin-bottom: 1.5rem;
+    }
+    .loading {
+      text-align: center;
+      padding: 2rem;
+      color: var(--text-muted);
+    }
+    .loading .spinner {
+      display: inline-block;
+      width: 28px;
+      height: 28px;
+      border: 3px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin-bottom: 0.75rem;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .error {
+      padding: 1rem;
+      background: rgba(248, 113, 113, 0.1);
+      border: 1px solid rgba(248, 113, 113, 0.3);
+      border-radius: 10px;
+      color: var(--error);
+      margin-bottom: 1rem;
+      white-space: pre-wrap;
+    }
+    .result-header {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      margin-bottom: 1rem;
+    }
+    .result-header strong { color: var(--text); }
+    .news-list { display: flex; flex-direction: column; gap: 1rem; }
+    .news-card {
+      padding: 1.25rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      transition: border-color 0.2s;
+    }
+    .news-card:hover { border-color: var(--accent); }
+    .news-card .num {
+      font-size: 0.75rem;
+      color: var(--accent);
+      font-weight: 500;
+      margin-bottom: 0.35rem;
+    }
+    .news-card .title {
+      font-weight: 600;
+      font-size: 1.05rem;
+      margin-bottom: 0.5rem;
+      line-height: 1.45;
+    }
+    .news-card .title a {
+      color: var(--text);
+      text-decoration: none;
+    }
+    .news-card .title a:hover { color: var(--link); }
+    .news-card .summary {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      margin-bottom: 0.5rem;
+    }
+    .news-card .meta {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+    .news-card .meta a { color: var(--link); text-decoration: none; }
+    .news-card .meta a:hover { text-decoration: underline; }
+    .empty {
+      text-align: center;
+      padding: 2rem;
+      color: var(--text-muted);
+    }
+    .file-notice {
+      background: rgba(99, 102, 241, 0.15);
+      border-bottom: 1px solid var(--border);
+      padding: 0.6rem 1rem;
+      text-align: center;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+    .file-notice a { color: var(--link); font-weight: 500; }
+    .file-notice.hide { display: none; }
+  </style>
+</head>
+<body>
+  <div class="file-notice hide" id="fileNotice">
+    <span>이 페이지는 파일로 열었어요. 검색이 되려면 </span>
+    <a href="http://127.0.0.1:5000" target="_blank" rel="noopener">여기(127.0.0.1:5000)</a>
+    <span> 로 접속하거나, 폴더에서 </span><strong>run.bat</strong><span> 을 더블클릭하세요.</span>
+  </div>
+  <div class="wrap">
+    <header>
+      <h1>뉴스 요약 챗봇</h1>
+      <p class="sub">주제를 입력하면 뉴스 10건을 검색해 요약해 드려요</p>
+      <span class="badge hide" id="badge">제미나이 요약 사용 중</span>
+    </header>
+
+    <div class="search-box">
+      <input type="text" id="topic" placeholder="주제 입력 (비우면 최신 뉴스)" autocomplete="off">
+      <button type="button" id="btn">뉴스 가져오기</button>
+    </div>
+    <p class="hint">예: 인공지능, 주식, 날씨 — 비우고 검색하면 한국 최신 뉴스 10건</p>
+
+    <div id="out"></div>
+  </div>
+
+  <script>
+    (function () {
+      // 파일 직접 열기(file://)일 때는 백엔드 주소 지정, 웹 서버에서 열면 같은 출처 사용
+      var isFile = (window.location.protocol === 'file:');
+      var API_BASE = isFile ? 'http://127.0.0.1:5000' : '';
+      if (isFile) document.getElementById('fileNotice').classList.remove('hide');
+
+      var topicEl = document.getElementById('topic');
+      var btnEl = document.getElementById('btn');
+      var outEl = document.getElementById('out');
+      var badgeEl = document.getElementById('badge');
+
+      function setLoading(loading) {
+        btnEl.disabled = loading;
+        if (loading) {
+          outEl.innerHTML = '<div class="loading"><div class="spinner"></div><div>뉴스를 가져오는 중...</div></div>';
+        }
+      }
+
+      function showError(msg) {
+        outEl.innerHTML = '<div class="error">' + escapeHtml(msg) + '</div>';
+      }
+
+      function escapeHtml(s) {
+        if (s == null) return '';
+        var div = document.createElement('div');
+        div.textContent = s;
+        return div.innerHTML;
+      }
+
+      function render(news, topic) {
+        var label = topic ? "'" + escapeHtml(topic) + "' 관련 뉴스" : '한국 최신 뉴스';
+        var html = '<div class="result-header"><strong>' + label + '</strong> ' + news.length + '건</div>';
+        html += '<div class="news-list">';
+        for (var i = 0; i < news.length; i++) {
+          var n = news[i];
+          html += '<article class="news-card">';
+          html += '<div class="num">' + (i + 1) + '</div>';
+          html += '<div class="title"><a href="' + escapeHtml(n.link) + '" target="_blank" rel="noopener">' + escapeHtml(n.title) + '</a></div>';
+          html += '<div class="summary">' + escapeHtml(n.summary) + '</div>';
+          html += '<div class="meta">';
+          if (n.source) html += '출처: ' + escapeHtml(n.source);
+          if (n.published) html += ' · ' + escapeHtml(n.published);
+          html += ' · <a href="' + escapeHtml(n.link) + '" target="_blank" rel="noopener">기사 보기</a>';
+          html += '</div></article>';
+        }
+        html += '</div>';
+        outEl.innerHTML = html;
+      }
+
+      function parseRssXml(xmlText) {
+        var parser = new DOMParser();
+        var doc = parser.parseFromString(xmlText, 'text/xml');
+        var items = doc.querySelectorAll('item');
+        var list = [];
+        for (var i = 0; i < Math.min(items.length, 10); i++) {
+          var it = items[i];
+          var title = (it.querySelector('title') && it.querySelector('title').textContent) || '';
+          var link = (it.querySelector('link') && it.querySelector('link').textContent) || (it.querySelector('link') && it.querySelector('link').getAttribute('href')) || '';
+          var desc = (it.querySelector('description') && it.querySelector('description').textContent) || title;
+          var source = (it.querySelector('source') && it.querySelector('source').textContent) || '';
+          var pub = (it.querySelector('pubDate') && it.querySelector('pubDate').textContent) || '';
+          var div = document.createElement('div');
+          div.innerHTML = desc;
+          var summary = (div.textContent || div.innerText || desc).trim().slice(0, 500);
+          list.push({ title: title, link: link, summary: summary, source: source, published: pub });
+        }
+        return list;
+      }
+
+      function fetchRssFallback(topic, done) {
+        var rssUrl = topic
+          ? 'https://news.google.com/rss/search?q=' + encodeURIComponent(topic) + '&hl=ko&gl=KR&ceid=KR:ko'
+          : 'https://news.google.com/rss?hl=ko&gl=KR&ceid=KR:ko';
+        var proxy = 'https://api.allorigins.win/raw?url=' + encodeURIComponent(rssUrl);
+        fetch(proxy)
+          .then(function (r) { return r.text(); })
+          .then(function (xml) {
+            var list = parseRssXml(xml);
+            if (list.length) done(list, topic);
+            else done(null);
+          })
+          .catch(function () { done(null); });
+      }
+
+      function fetchNews() {
+        var topic = topicEl.value.trim();
+        setLoading(true);
+        fetch(API_BASE + '/api/news?topic=' + encodeURIComponent(topic))
+          .then(function (res) { return res.json(); })
+          .then(function (data) {
+            if (!data.ok || !data.news || !data.news.length) {
+              outEl.innerHTML = '<div class="empty">해당 주제의 뉴스를 찾지 못했어요. 다른 검색어를 시도해 보세요.</div>';
+              return;
+            }
+            render(data.news, data.topic || '');
+          })
+          .catch(function (e) {
+            outEl.innerHTML = '<div class="loading"><div class="spinner"></div><div>서버에 연결할 수 없어요. 서버 없이 뉴스만 가져오는 중...</div></div>';
+            return new Promise(function (resolve) {
+              fetchRssFallback(topic || null, function (list, t) {
+                setLoading(false);
+                if (list && list.length) {
+                  render(list, t || '');
+                  var notice = document.createElement('div');
+                  notice.className = 'result-header';
+                  notice.style.fontSize = '0.8rem';
+                  notice.style.color = 'var(--text-muted)';
+                  notice.style.marginBottom = '0.5rem';
+                  notice.textContent = '※ 서버 없이 뉴스만 표시 중 (제미나이 요약 미적용)';
+                  outEl.insertBefore(notice, outEl.firstChild);
+                } else {
+                  var msg = '서버에 연결할 수 없고, 뉴스 가져오기도 실패했어요.\n\n';
+                  msg += '1) 폴더에서 run.bat 을 더블클릭한 뒤 브라우저에서 다시 시도하세요.\n\n';
+                  msg += '2) 또는 터미널에서 python app.py 실행 후\n';
+                  msg += '   http://127.0.0.1:5000 으로 접속하세요.';
+                  showError(msg);
+                }
+                resolve();
+              });
+            });
+          })
+          .then(function () { setLoading(false); });
+      }
+
+      btnEl.addEventListener('click', fetchNews);
+      topicEl.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') fetchNews();
+      });
+
+      // 제미나이 사용 여부 표시 (같은 출처에서만)
+      if (!API_BASE) {
+        fetch('/api/status').then(function (r) { return r.json(); }).then(function (d) {
+          if (d.gemini_enabled) badgeEl.classList.remove('hide');
+        }).catch(function () {});
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>뉴스 요약 챗봇</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0f0f12;
+      --surface: #1a1a1f;
+      --border: #2a2a32;
+      --text: #e8e8ed;
+      --text-muted: #8b8b96;
+      --accent: #6366f1;
+      --accent-hover: #818cf8;
+      --link: #93c5fd;
+      --error: #f87171;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'Noto Sans KR', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    .wrap {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 2rem 1rem 3rem;
+    }
+    header {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+    h1 {
+      font-size: 1.75rem;
+      font-weight: 700;
+      margin: 0 0 0.25rem;
+      letter-spacing: -0.02em;
+    }
+    .sub {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+    .badge {
+      display: inline-block;
+      margin-top: 0.5rem;
+      padding: 0.25rem 0.6rem;
+      background: rgba(99, 102, 241, 0.2);
+      color: var(--accent);
+      font-size: 0.75rem;
+      border-radius: 999px;
+    }
+    .search-box {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 2rem;
+    }
+    .search-box input {
+      flex: 1;
+      padding: 0.85rem 1rem;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+      color: var(--text);
+      font-size: 1rem;
+      font-family: inherit;
+    }
+    .search-box input::placeholder { color: var(--text-muted); }
+    .search-box input:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+    }
+    .search-box button {
+      padding: 0.85rem 1.25rem;
+      border: none;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 500;
+      font-family: inherit;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .search-box button:hover { background: var(--accent-hover); }
+    .search-box button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+    .hint {
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      margin-top: -1.25rem;
+      margin-bottom: 1.5rem;
+    }
+    .loading {
+      text-align: center;
+      padding: 2rem;
+      color: var(--text-muted);
+    }
+    .loading .spinner {
+      display: inline-block;
+      width: 28px;
+      height: 28px;
+      border: 3px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin-bottom: 0.75rem;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .error {
+      padding: 1rem;
+      background: rgba(248, 113, 113, 0.1);
+      border: 1px solid rgba(248, 113, 113, 0.3);
+      border-radius: 10px;
+      color: var(--error);
+      margin-bottom: 1rem;
+    }
+    .result-header {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      margin-bottom: 1rem;
+    }
+    .result-header strong { color: var(--text); }
+    .news-list { display: flex; flex-direction: column; gap: 1rem; }
+    .news-card {
+      padding: 1.25rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      transition: border-color 0.2s;
+    }
+    .news-card:hover { border-color: var(--accent); }
+    .news-card .num {
+      font-size: 0.75rem;
+      color: var(--accent);
+      font-weight: 500;
+      margin-bottom: 0.35rem;
+    }
+    .news-card .title {
+      font-weight: 600;
+      font-size: 1.05rem;
+      margin-bottom: 0.5rem;
+      line-height: 1.45;
+    }
+    .news-card .title a {
+      color: var(--text);
+      text-decoration: none;
+    }
+    .news-card .title a:hover { color: var(--link); }
+    .news-card .summary {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      margin-bottom: 0.5rem;
+    }
+    .news-card .meta {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+    .news-card .meta a { color: var(--link); text-decoration: none; }
+    .news-card .meta a:hover { text-decoration: underline; }
+    .empty {
+      text-align: center;
+      padding: 2rem;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>뉴스 요약 챗봇</h1>
+      <p class="sub">주제를 입력하면 뉴스 10건을 검색해 요약해 드려요</p>
+      {% if gemini_enabled %}
+      <span class="badge">제미나이 요약 사용 중</span>
+      {% endif %}
+    </header>
+
+    <div class="search-box">
+      <input type="text" id="topic" placeholder="주제 입력 (비우면 최신 뉴스)" autocomplete="off">
+      <button type="button" id="btn">뉴스 가져오기</button>
+    </div>
+    <p class="hint">예: 인공지능, 주식, 날씨 — 비우고 검색하면 한국 최신 뉴스 10건</p>
+
+    <div id="out"></div>
+  </div>
+
+  <script>
+    const topicEl = document.getElementById('topic');
+    const btnEl = document.getElementById('btn');
+    const outEl = document.getElementById('out');
+
+    function setLoading(loading) {
+      btnEl.disabled = loading;
+      if (loading) {
+        outEl.innerHTML = '<div class="loading"><div class="spinner"></div><div>뉴스를 가져오는 중...</div></div>';
+      }
+    }
+
+    function showError(msg) {
+      outEl.innerHTML = '<div class="error">' + escapeHtml(msg) + '</div>';
+    }
+
+    function escapeHtml(s) {
+      const div = document.createElement('div');
+      div.textContent = s;
+      return div.innerHTML;
+    }
+
+    function render(news, topic) {
+      const label = topic ? `'${escapeHtml(topic)}' 관련 뉴스` : '한국 최신 뉴스';
+      let html = '<div class="result-header"><strong>' + label + '</strong> ' + news.length + '건</div>';
+      html += '<div class="news-list">';
+      news.forEach((n, i) => {
+        html += '<article class="news-card">';
+        html += '<div class="num">' + (i + 1) + '</div>';
+        html += '<div class="title"><a href="' + escapeHtml(n.link) + '" target="_blank" rel="noopener">' + escapeHtml(n.title) + '</a></div>';
+        html += '<div class="summary">' + escapeHtml(n.summary) + '</div>';
+        html += '<div class="meta">';
+        if (n.source) html += '출처: ' + escapeHtml(n.source);
+        if (n.published) html += ' · ' + escapeHtml(n.published);
+        html += ' · <a href="' + escapeHtml(n.link) + '" target="_blank" rel="noopener">기사 보기</a>';
+        html += '</div></article>';
+      });
+      html += '</div>';
+      outEl.innerHTML = html;
+    }
+
+    async function fetchNews() {
+      const topic = topicEl.value.trim();
+      setLoading(true);
+      try {
+        const res = await fetch('/api/news?topic=' + encodeURIComponent(topic));
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || '요청 실패');
+        if (!data.ok || !data.news || !data.news.length) {
+          outEl.innerHTML = '<div class="empty">해당 주제의 뉴스를 찾지 못했어요. 다른 검색어를 시도해 보세요.</div>';
+          return;
+        }
+        render(data.news, data.topic || '');
+      } catch (e) {
+        showError(e.message || '오류가 발생했어요.');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    btnEl.addEventListener('click', fetchNews);
+    topicEl.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') fetchNews();
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+# Render.com 무료 배포 설정
+# https://render.com 에서 GitHub 연동 후 자동 인식됩니다.
+services:
+  - type: web
+    name: news-chatbot
+    env: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn -w 1 -b 0.0.0.0:$PORT app:app
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.0
