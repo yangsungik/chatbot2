@@ -77,9 +77,11 @@ python main.py
 2. **엔터만** 누르면 한국 최신 뉴스 10건을 보여줍니다.
 3. **종료**: `종료`, `quit`, `exit`, `q` 입력
 
-## 환경 변수 (선택)
+## 환경 변수 (선택) — API 키 보안
 
-`.env` 파일을 만들고 다음을 설정할 수 있습니다.
+API 키는 **코드·GitHub에 넣지 말고** 아래처럼만 입력하세요. 자세한 단계는 **[SECRETS.md](SECRETS.md)** 를 보세요.
+
+- **로컬**: 프로젝트 폴더에 `.env` 파일을 만들고 다음처럼 설정합니다.
 
 | 변수 | 설명 |
 |------|------|
@@ -89,7 +91,10 @@ python main.py
 
 설정하지 않아도 **Google News RSS**로 뉴스 검색이 동작합니다. 제미나이 요약을 쓰려면 `GEMINI_API_KEY`만 설정하면 됩니다.
 
-**보안**: API 키는 코드에 넣지 마세요. 로컬은 `.env` 파일에만 넣고, GitHub에는 올리지 않습니다 (`.gitignore`에 `.env` 포함됨). Render 등 배포 시에는 해당 서비스의 **Environment(환경 변수)** 에만 입력하세요.
+**보안 (API 키 입력 방법)**  
+- **로컬**: 프로젝트 폴더에 `.env` 파일을 만들고 `GEMINI_API_KEY=키값` 한 줄만 넣어 사용하세요. `.env`는 `.gitignore`에 있어 **GitHub에 올라가지 않습니다.**  
+- **배포 (Render / Vercel)**: 코드나 GitHub에 키를 넣지 말고, 각 서비스 대시보드의 **Environment Variables**에 `GEMINI_API_KEY`만 추가하세요.  
+- 자세한 단계: **[SECRETS.md](SECRETS.md)** 참고.
 
 ## 프로젝트 구조
 

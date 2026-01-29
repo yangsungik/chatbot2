@@ -16,9 +16,14 @@ from news_search import (
 
 load_dotenv()
 
-GOOGLE_API_KEY = os.getenv("GOOGLE_API_KEY")
-GOOGLE_CX = os.getenv("GOOGLE_CX")
-GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
+def _env(key: str, default: str = "") -> str:
+    """환경 변수 읽기. 로그/출력에는 절대 사용하지 말 것."""
+    return os.environ.get(key, default) or ""
+
+
+GOOGLE_API_KEY = _env("GOOGLE_API_KEY")
+GOOGLE_CX = _env("GOOGLE_CX")
+GEMINI_API_KEY = _env("GEMINI_API_KEY")
 NEWS_COUNT = 10
 
 
@@ -103,8 +108,8 @@ def run_chatbot():
                 continue
             text = format_news_summary(news_list, topic)
             print(text)
-        except Exception as e:
-            print(f"오류가 발생했어요: {e}\n")
+        except Exception:
+            print("오류가 발생했어요. (API 키·네트워크를 확인해 주세요.)\n")
 
 
 if __name__ == "__main__":

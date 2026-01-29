@@ -31,9 +31,19 @@ def index():
     return send_from_directory("static", "index.html")
 
 
+def _get_gemini_enabled() -> bool:
+    """환경 변수 존재 여부만 반환. 값은 절대 노출하지 않음."""
+    return bool(os.environ.get("GEMINI_API_KEY"))
+
+
 @app.route("/api/status")
 def api_status():
-    return jsonify({"gemini_enabled": bool(os.getenv("GEMINI_API_KEY"))})
+    return jsonify({"gemini_enabled": _get_gemini_enabled()})
+
+
+def _safe_error_message(exc: Exception) -> str:
+    """클라이언트에 반환할 에러 메시지. API 키·환경 변수는 절대 포함하지 않음."""
+    return "요청 처리 중 오류가 발생했습니다."
 
 
 @app.route("/api/news", methods=["GET", "POST"])
@@ -48,7 +58,7 @@ def api_news():
             "news": [asdict(n) for n in news_list],
         })
     except Exception as e:
-        return jsonify({"ok": False, "error": str(e)}), 500
+        return jsonify({"ok": False, "error": _safe_error_message(e)}), 500
 
 
 if __name__ == "__main__":

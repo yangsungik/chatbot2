@@ -1,12 +1,13 @@
 """
 제미나이(Gemini) API를 이용한 뉴스 요약
 - 수집한 뉴스의 제목·본문 요약을 Gemini로 다시 요약해 대체합니다.
+- api_key는 호출부에서 환경 변수로만 전달하고, 로그·예외·응답에는 절대 포함하지 않음.
 """
 from news_search import NewsItem
 
 
 def summarize_with_gemini(
-    api_key: str,
+    api_key: str,  # 환경 변수 값. 로그/출력에 사용 금지.
     news_list: list[NewsItem],
     model: str = "gemini-2.0-flash",
     max_summary_length: int = 200,
